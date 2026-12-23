@@ -1,99 +1,793 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
-    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-    <title>Socket.IO chat</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f6fb" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Sidechat — private chat rooms</title>
     <style>
-      body {
-        margin: 0;
-        padding-bottom: 3rem;
+      :root {
+        color-scheme: light;
         font-family:
-          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
-          Arial, sans-serif;
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        color: #20263b;
+        background: #f4f6fb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --muted: #717991;
+        --purple: #6957e8;
+        --purple-dark: #5342ce;
+        --line: #e8eaf2;
       }
 
-      #form {
-        background: rgba(0, 0, 0, 0.15);
-        padding: 0.25rem;
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        display: flex;
-        height: 3rem;
+      * {
         box-sizing: border-box;
-        backdrop-filter: blur(10px);
       }
-      #input {
-        border: none;
-        padding: 0 1rem;
-        flex-grow: 1;
-        border-radius: 2rem;
-        margin: 0.25rem;
+
+      [hidden] {
+        display: none !important;
       }
-      #input:focus {
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background:
+          radial-gradient(ellipse at 12% 3%, #e6e3ff 0, transparent 34rem),
+          radial-gradient(ellipse at 95% 92%, #e1f6f1 0, transparent 30rem),
+          #f4f6fb;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        color: inherit;
+        font-size: 1.08rem;
+        font-weight: 750;
+        letter-spacing: -0.04em;
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 2.25rem;
+        height: 2.25rem;
+        place-items: center;
+        border-radius: 0.75rem;
+        background: var(--purple);
+        color: white;
+        font-size: 1.15rem;
+      }
+
+      .landing-screen {
+        width: min(100% - 2rem, 1080px);
+        margin: 0 auto;
+        padding: 2rem 0 4rem;
+      }
+
+      .landing-header,
+      .chat-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .landing-header {
+        margin-bottom: clamp(4rem, 11vh, 7rem);
+      }
+
+      .header-note {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .hero {
+        max-width: 690px;
+        margin: 0 auto;
+        text-align: center;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.48rem 0.8rem;
+        border: 1px solid #e4e1ff;
+        border-radius: 999px;
+        background: #fff;
+        color: var(--purple-dark);
+        font-size: 0.83rem;
+        font-weight: 650;
+      }
+
+      .eyebrow-dot,
+      .status-dot {
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        background: #29b77c;
+      }
+
+      h1,
+      h2,
+      p {
+        margin-top: 0;
+      }
+
+      .hero h1 {
+        margin: 1.35rem 0 1rem;
+        font-size: clamp(2.7rem, 7vw, 5.25rem);
+        line-height: 1.02;
+        letter-spacing: -0.075em;
+      }
+
+      .hero-copy {
+        max-width: 530px;
+        margin: 0 auto;
+        color: var(--muted);
+        font-size: 1.1rem;
+        line-height: 1.7;
+      }
+
+      .create-card {
+        max-width: 440px;
+        margin: 2.5rem auto 0;
+        padding: 1.35rem;
+        border: 1px solid rgba(224, 227, 238, 0.9);
+        border-radius: 1.1rem;
+        background: rgba(255, 255, 255, 0.88);
+        box-shadow: 0 22px 70px rgba(39, 45, 76, 0.09);
+        text-align: left;
+      }
+
+      .field-label {
+        display: block;
+        margin-bottom: 0.45rem;
+        color: #444b60;
+        font-size: 0.83rem;
+        font-weight: 650;
+      }
+
+      .text-field {
+        width: 100%;
+        min-height: 3rem;
+        padding: 0.72rem 0.85rem;
+        border: 1px solid #dfe2ec;
+        border-radius: 0.65rem;
         outline: none;
+        background: #fff;
+        color: #20263b;
       }
-      #form > button {
-        background: #333;
-        border: none;
-        padding: 0 1rem;
-        margin: 0.25rem;
-        border-radius: 3px;
-        outline: none;
+
+      .text-field:focus {
+        border-color: #9388f1;
+        box-shadow: 0 0 0 3px rgba(105, 87, 232, 0.12);
+      }
+
+      .primary-button,
+      .secondary-button {
+        display: inline-flex;
+        min-height: 2.85rem;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        padding: 0.7rem 1rem;
+        border: 0;
+        border-radius: 0.65rem;
+        font-weight: 680;
+        transition:
+          transform 120ms ease,
+          background 120ms ease;
+      }
+
+      .primary-button {
+        background: var(--purple);
         color: #fff;
       }
 
-      #messages {
-        list-style-type: none;
+      .primary-button:hover {
+        transform: translateY(-1px);
+        background: var(--purple-dark);
+      }
+
+      .secondary-button {
+        border: 1px solid var(--line);
+        background: #fff;
+        color: #3e455a;
+      }
+
+      .secondary-button:hover {
+        background: #f8f8fc;
+      }
+
+      .create-button {
+        width: 100%;
+        margin-top: 0.8rem;
+      }
+
+      .privacy-note {
+        margin: 1rem 0 0;
+        color: var(--muted);
+        font-size: 0.78rem;
+        line-height: 1.55;
+        text-align: center;
+      }
+
+      .feature-row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1.4rem;
+        margin-top: 2.2rem;
+        color: #626b81;
+        font-size: 0.85rem;
+      }
+
+      .feature-row span::before {
+        margin-right: 0.42rem;
+        color: #29a879;
+        content: "✓";
+        font-weight: 800;
+      }
+
+      .chat-screen {
+        display: flex;
+        min-height: 100vh;
+        flex-direction: column;
+      }
+
+      .chat-header {
+        min-height: 4.75rem;
+        padding: 0.8rem max(1.25rem, calc((100% - 1000px) / 2));
+        border-bottom: 1px solid rgba(226, 229, 238, 0.85);
+        background: rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(16px);
+      }
+
+      .room-heading {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+      }
+
+      .room-heading-copy {
+        display: grid;
+        gap: 0.12rem;
+      }
+
+      .room-heading-copy strong {
+        font-size: 0.92rem;
+      }
+
+      .room-heading-copy span {
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+
+      .connection-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.42rem;
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+
+      .connection-status .status-dot {
+        background: #d4a52c;
+      }
+
+      .connection-status.connected .status-dot {
+        background: #29b77c;
+      }
+
+      .connection-status.disconnected .status-dot {
+        background: #e06464;
+      }
+
+      .chat-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+      }
+
+      .chat-layout {
+        display: flex;
+        width: min(100% - 2rem, 790px);
+        flex: 1;
+        flex-direction: column;
+        align-self: center;
+        padding: 2.2rem 0;
+      }
+
+      .chat-card {
+        display: flex;
+        min-height: min(690px, calc(100vh - 9rem));
+        flex: 1;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid rgba(224, 227, 238, 0.9);
+        border-radius: 1.15rem;
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: 0 18px 60px rgba(39, 45, 76, 0.08);
+      }
+
+      .chat-intro {
+        padding: 1.5rem 1.6rem 1.25rem;
+        border-bottom: 1px solid #f0f1f6;
+      }
+
+      .chat-intro h1 {
+        margin: 0 0 0.35rem;
+        font-size: 1.35rem;
+        letter-spacing: -0.04em;
+      }
+
+      .chat-intro p {
         margin: 0;
-        padding: 0;
+        color: var(--muted);
+        font-size: 0.88rem;
       }
-      #messages > li {
-        padding: 0.5rem 1rem;
+
+      .messages {
+        display: flex;
+        min-height: 200px;
+        flex: 1;
+        flex-direction: column;
+        gap: 1rem;
+        overflow-y: auto;
+        margin: 0;
+        padding: 1.45rem 1.6rem;
+        list-style: none;
       }
-      #messages > li:nth-child(odd) {
-        background: #efefef;
+
+      .empty-state {
+        display: grid;
+        flex: 1;
+        place-content: center;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      .empty-icon {
+        margin-bottom: 0.55rem;
+        color: #aaa2f1;
+        font-size: 1.6rem;
+      }
+
+      .empty-state strong {
+        color: #454c61;
+        font-size: 0.92rem;
+      }
+
+      .empty-state span {
+        margin-top: 0.25rem;
+        font-size: 0.82rem;
+      }
+
+      .message {
+        max-width: min(88%, 560px);
+        align-self: flex-start;
+        overflow-wrap: anywhere;
+      }
+
+      .message-meta {
+        margin: 0 0 0.3rem 0.2rem;
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-weight: 650;
+      }
+
+      .message-body {
+        margin: 0;
+        padding: 0.75rem 0.9rem;
+        border: 1px solid #eceef5;
+        border-radius: 0.25rem 0.9rem 0.9rem;
+        background: #f6f7fb;
+        color: #292f43;
+        font-size: 0.93rem;
+        line-height: 1.55;
+        white-space: pre-wrap;
+      }
+
+      .chat-error {
+        min-height: 1.25rem;
+        padding: 0 1.5rem;
+        color: #bd4444;
+        font-size: 0.82rem;
+      }
+
+      .composer {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.8rem 1rem;
+        border-top: 1px solid #f0f1f6;
+      }
+
+      .composer .text-field {
+        min-height: 2.85rem;
+        flex: 1;
+        border-radius: 0.7rem;
+      }
+
+      .join-overlay {
+        position: fixed;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        padding: 1rem;
+        background: rgba(27, 31, 48, 0.42);
+        inset: 0;
+        backdrop-filter: blur(5px);
+      }
+
+      .join-card {
+        width: min(100%, 390px);
+        padding: 1.5rem;
+        border-radius: 1rem;
+        background: white;
+        box-shadow: 0 25px 90px rgba(25, 27, 45, 0.25);
+      }
+
+      .join-card h2 {
+        margin-bottom: 0.45rem;
+        font-size: 1.35rem;
+        letter-spacing: -0.04em;
+      }
+
+      .join-card p {
+        margin-bottom: 1.25rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+
+      .join-card .primary-button {
+        width: 100%;
+        margin-top: 0.8rem;
+      }
+
+      @media (max-width: 600px) {
+        .landing-screen {
+          padding-top: 1.2rem;
+        }
+
+        .landing-header {
+          margin-bottom: 4.2rem;
+        }
+
+        .header-note {
+          max-width: 9rem;
+          text-align: right;
+        }
+
+        .hero-copy {
+          font-size: 1rem;
+        }
+
+        .chat-header {
+          gap: 0.5rem;
+          padding: 0.75rem 0.9rem;
+        }
+
+        .chat-header .brand {
+          font-size: 0.95rem;
+        }
+
+        .chat-header .brand-mark {
+          width: 2rem;
+          height: 2rem;
+        }
+
+        .room-heading {
+          gap: 0.5rem;
+        }
+
+        .chat-header-actions {
+          gap: 0.55rem;
+        }
+
+        .connection-status {
+          font-size: 0;
+        }
+
+        .secondary-button {
+          min-height: 2.5rem;
+          padding: 0.55rem 0.68rem;
+          font-size: 0.78rem;
+        }
+
+        .chat-layout {
+          width: 100%;
+          padding: 0;
+        }
+
+        .chat-card {
+          min-height: calc(100vh - 4.75rem);
+          border: 0;
+          border-radius: 0;
+        }
+
+        .chat-intro {
+          padding: 1.2rem 1rem;
+        }
+
+        .messages {
+          padding: 1.1rem 1rem;
+        }
+
+        .composer {
+          padding: 0.7rem;
+        }
       }
     </style>
   </head>
   <body>
-    <ul id="messages"></ul>
-    <form id="form" action="">
-      <input id="input" autocomplete="off" /><button>Send</button>
-    </form>
+    <main id="landing-screen" class="landing-screen" hidden>
+      <header class="landing-header">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true">✳</span>
+          <span>sidechat</span>
+        </a>
+        <span class="header-note">Good conversations, no accounts required.</span>
+      </header>
+
+      <section class="hero">
+        <span class="eyebrow"><span class="eyebrow-dot"></span> A little space to talk</span>
+        <h1>Your room.<br />Your people.</h1>
+        <p class="hero-copy">
+          Create a private chat link, send it to someone, and start talking
+          instantly. No sign-up, no fuss.
+        </p>
+
+        <form id="create-room-form" class="create-card">
+          <label class="field-label" for="creator-name">What should people call you?</label>
+          <input
+            id="creator-name"
+            class="text-field"
+            maxlength="32"
+            autocomplete="nickname"
+            placeholder="Your name"
+            required
+          />
+          <button class="primary-button create-button" type="submit">
+            Create a chat room <span aria-hidden="true">→</span>
+          </button>
+          <p class="privacy-note">
+            Anyone with the invite link can join. Don’t share sensitive information.
+          </p>
+        </form>
+
+        <div class="feature-row" aria-label="Features">
+          <span>Live messages</span>
+          <span>Shareable invite link</span>
+          <span>No account needed</span>
+        </div>
+      </section>
+    </main>
+
+    <div id="chat-screen" class="chat-screen" hidden>
+      <header class="chat-header">
+        <div class="room-heading">
+          <a class="brand" href="/" aria-label="Sidechat home">
+            <span class="brand-mark" aria-hidden="true">✳</span>
+            <span>sidechat</span>
+          </a>
+          <div class="room-heading-copy">
+            <strong>Private room</strong>
+            <span id="room-code"></span>
+          </div>
+        </div>
+        <div class="chat-header-actions">
+          <span id="connection-status" class="connection-status">
+            <span class="status-dot"></span>
+            <span id="connection-label">Connecting</span>
+          </span>
+          <button id="copy-link" class="secondary-button" type="button">
+            Copy invite link
+          </button>
+        </div>
+      </header>
+
+      <main class="chat-layout">
+        <section class="chat-card" aria-label="Chat room">
+          <div class="chat-intro">
+            <h1>A conversation just for you</h1>
+            <p>Share this room’s link with the people you want to talk to.</p>
+          </div>
+          <ul id="messages" class="messages" role="log" aria-live="polite">
+            <li id="empty-state" class="empty-state">
+              <div>
+                <div class="empty-icon" aria-hidden="true">✳</div>
+                <strong>It’s quiet in here</strong>
+                <span>Say hello and get the conversation started.</span>
+              </div>
+            </li>
+          </ul>
+          <p id="chat-error" class="chat-error" role="status" aria-live="polite"></p>
+          <form id="message-form" class="composer">
+            <input
+              id="message-input"
+              class="text-field"
+              maxlength="2000"
+              autocomplete="off"
+              placeholder="Write a message..."
+              aria-label="Message"
+              required
+            />
+            <button class="primary-button" type="submit">Send</button>
+          </form>
+        </section>
+      </main>
+
+      <section id="join-overlay" class="join-overlay" hidden>
+        <form id="join-form" class="join-card">
+          <h2>Join the conversation</h2>
+          <p>Choose a name to show in this chat. You can use a nickname.</p>
+          <label class="field-label" for="join-name">Your name</label>
+          <input
+            id="join-name"
+            class="text-field"
+            maxlength="32"
+            autocomplete="nickname"
+            placeholder="Your name"
+            required
+          />
+          <button class="primary-button" type="submit">Join room</button>
+        </form>
+      </section>
+    </div>
+
     <script src="/socket.io/socket.io.js"></script>
     <script>
-      let counter = 0;
-      const socket = io({
-        auth: {
-          serverOffset: 0,
-        },
-        ackTimeout: 10000,
-        retries: 3,
-      });
+      const nicknameKey = "sidechat-nickname";
+      const roomMatch = /^\/room\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/?$/i.exec(
+        window.location.pathname,
+      );
 
-      const form = document.getElementById("form");
-      const input = document.getElementById("input");
-      const messages = document.getElementById("messages");
+      if (!roomMatch) {
+        document.getElementById("landing-screen").hidden = false;
+        const creatorName = document.getElementById("creator-name");
+        creatorName.value = localStorage.getItem(nicknameKey) || "";
+        document
+          .getElementById("create-room-form")
+          .addEventListener("submit", (event) => {
+            event.preventDefault();
+            const nickname = creatorName.value.trim();
+            if (!nickname) return;
+            localStorage.setItem(nicknameKey, nickname);
+            window.location.assign(`/room/${crypto.randomUUID()}`);
+          });
+      } else {
+        document.getElementById("chat-screen").hidden = false;
+        const roomId = roomMatch[1].toLowerCase();
+        const roomCode = roomId.slice(0, 8);
+        const joinOverlay = document.getElementById("join-overlay");
+        const joinName = document.getElementById("join-name");
+        const connectionStatus = document.getElementById("connection-status");
+        const connectionLabel = document.getElementById("connection-label");
+        const messageInput = document.getElementById("message-input");
+        const messageList = document.getElementById("messages");
+        const emptyState = document.getElementById("empty-state");
+        const chatError = document.getElementById("chat-error");
+        const seenMessages = new Set();
+        const clientId = crypto.randomUUID();
+        let counter = 0;
+        let nickname = "";
+        let socket;
 
-      form.addEventListener("submit", (e) => {
-        e.preventDefault();
-        if (input.value) {
-          const clientOffset = `${socket.id}-${counter++}`;
-          socket.emit("chat message", input.value, clientOffset);
+        document.getElementById("room-code").textContent = `Room ${roomCode}`;
 
-          input.value = "";
+        function startChat(name) {
+          nickname = name.trim().slice(0, 32);
+          if (!nickname) return;
+          localStorage.setItem(nicknameKey, nickname);
+          joinOverlay.hidden = true;
+          messageInput.focus();
+          if (socket) return;
+
+          socket = io({
+            auth: {
+              roomId,
+              serverOffset: 0,
+            },
+            ackTimeout: 10000,
+            retries: 3,
+          });
+
+          socket.on("connect", () => {
+            connectionStatus.className = "connection-status connected";
+            connectionLabel.textContent = "Connected";
+          });
+
+          socket.on("disconnect", () => {
+            connectionStatus.className = "connection-status disconnected";
+            connectionLabel.textContent = "Reconnecting";
+          });
+
+          socket.on("connect_error", () => {
+            connectionStatus.className = "connection-status disconnected";
+            connectionLabel.textContent = "Connection issue";
+          });
+
+          socket.on("chat error", (message) => {
+            chatError.textContent = message;
+          });
+
+          socket.on("chat message", (content, sender, serverOffset) => {
+            if (seenMessages.has(serverOffset)) return;
+            seenMessages.add(serverOffset);
+            emptyState.hidden = true;
+
+            const item = document.createElement("li");
+            item.className = "message";
+            const author = document.createElement("div");
+            author.className = "message-meta";
+            author.textContent = sender;
+            const body = document.createElement("p");
+            body.className = "message-body";
+            body.textContent = content;
+            item.append(author, body);
+            messageList.appendChild(item);
+            messageList.scrollTop = messageList.scrollHeight;
+            socket.auth.serverOffset = serverOffset;
+          });
         }
-      });
 
-      socket.on("chat message", (msg, serverOffset) => {
-        const item = document.createElement("li");
-        item.textContent = msg;
-        messages.appendChild(item);
-        window.scrollTo(0, document.body.scrollHeight);
-        socket.auth.serverOffset = serverOffset;
-      });
+        document.getElementById("join-form").addEventListener("submit", (event) => {
+          event.preventDefault();
+          startChat(joinName.value);
+        });
+
+        const savedNickname = localStorage.getItem(nicknameKey);
+        if (savedNickname) {
+          startChat(savedNickname);
+        } else {
+          joinOverlay.hidden = false;
+          joinName.focus();
+        }
+
+        document
+          .getElementById("message-form")
+          .addEventListener("submit", (event) => {
+            event.preventDefault();
+            const content = messageInput.value.trim();
+            if (!content || !socket) return;
+
+            chatError.textContent = "";
+            const clientOffset = `${socket.id || clientId}-${counter++}`;
+            socket.emit("chat message", content, nickname, clientOffset);
+            messageInput.value = "";
+            messageInput.focus();
+          });
+
+        document.getElementById("copy-link").addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            chatError.textContent = "Invite link copied.";
+            window.setTimeout(() => {
+              if (chatError.textContent === "Invite link copied.") {
+                chatError.textContent = "";
+              }
+            }, 2500);
+          } catch (error) {
+            console.error("Could not copy the invite link:", error);
+            chatError.textContent = "Copy the room link from your browser’s address bar.";
+          }
+        });
+      }
     </script>
   </body>
 </html>
