@@ -3,6 +3,6 @@ services:
     name: sidechat
     runtime: node
     plan: free
-    buildCommand: npm ci
+    buildCommand: npm_config_build_from_source=true npm ci
     startCommand: npm start
     healthCheckPath: /health
